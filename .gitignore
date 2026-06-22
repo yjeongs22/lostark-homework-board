@@ -1,0 +1,5 @@
+.agents/
+.codex/
+*.log
+verification-*.png
+sheet-reference.*

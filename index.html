@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로아 숙제 보드</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero" aria-labelledby="app-title">
+        <div class="hero__content">
+          <p class="eyebrow">Lost Ark Routine Tracker</p>
+          <h1 id="app-title">로아 숙제 보드</h1>
+          <p class="hero__copy">캐릭터별 일일·주간 숙제를 체크하고, 오늘 남은 루틴을 한 화면에서 정리하세요.</p>
+        </div>
+        <div class="summary-grid" aria-label="전체 진행 요약">
+          <article class="summary-card">
+            <span>오늘 완료</span>
+            <strong id="dailyPercent">0%</strong>
+          </article>
+          <article class="summary-card">
+            <span>주간 완료</span>
+            <strong id="weeklyPercent">0%</strong>
+          </article>
+          <article class="summary-card">
+            <span>등록 캐릭터</span>
+            <strong id="characterCount">0</strong>
+          </article>
+          <article class="summary-card">
+            <span>이번 주 골드</span>
+            <strong id="weeklyGold">0</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="toolbar" aria-label="숙제 관리 도구">
+        <form class="add-form" id="characterForm">
+          <label for="characterName">캐릭터</label>
+          <input id="characterName" name="characterName" type="text" maxlength="18" placeholder="캐릭터 이름" required />
+          <label for="characterLevel">아이템 레벨</label>
+          <input id="characterLevel" name="characterLevel" type="number" min="0" step="1" placeholder="예: 1640" />
+          <button type="submit">추가</button>
+        </form>
+        <div class="toolbar__actions">
+          <button class="ghost-button" id="resetDaily" type="button">일일 초기화</button>
+          <button class="ghost-button" id="resetWeekly" type="button">주간 초기화</button>
+        </div>
+      </section>
+
+      <section class="api-panel" aria-label="로스트아크 API 설정">
+        <form class="api-key-form" id="apiKeyForm">
+          <label for="apiKey">API JWT</label>
+          <input id="apiKey" name="apiKey" type="password" placeholder="bearer 없이 JWT만 입력" autocomplete="off" />
+          <button type="submit">저장</button>
+          <button class="ghost-button" id="clearApiKey" type="button">삭제</button>
+        </form>
+        <form class="api-search-form" id="apiSearchForm">
+          <label for="apiCharacterName">캐릭터 검색</label>
+          <input id="apiCharacterName" name="apiCharacterName" type="text" maxlength="18" placeholder="로스트아크 캐릭터명" required />
+          <button type="submit">검색 추가</button>
+        </form>
+        <p id="apiStatus" class="api-status">API 검색은 start.bat로 실행한 localhost 주소에서 사용할 수 있습니다.</p>
+        <button class="sheet-import-button" id="importSheetPreset" type="button">스프레드시트 예시 적용</button>
+      </section>
+
+      <section class="rotation-panel" aria-label="일일 로테이션 숙제">
+        <div class="rotation-heading">
+          <div>
+            <h2>일일 로테이션</h2>
+            <p id="rotationSummary">수요일에 이번 주 캐릭터 순서를 뽑아두세요.</p>
+          </div>
+          <form class="rotation-controls" id="rotationForm">
+            <label for="rotationSlots">하루 인원</label>
+            <input id="rotationSlots" name="rotationSlots" type="number" min="1" max="20" value="5" />
+            <button type="submit">이번 주 랜덤 뽑기</button>
+            <button class="ghost-button" id="clearRotation" type="button">비우기</button>
+          </form>
+        </div>
+        <div id="rotationBoard" class="rotation-board"></div>
+      </section>
+
+      <section class="board-layout">
+        <aside class="task-panel" aria-label="숙제 목록 설정">
+          <div class="panel-heading">
+            <h2>숙제 목록</h2>
+            <button id="restoreDefaults" type="button" title="기본 숙제 복원">복원</button>
+          </div>
+
+          <div class="task-editor">
+            <h3>일일</h3>
+            <ul id="dailyTaskList" class="task-list"></ul>
+            <form class="mini-form" data-kind="daily">
+              <input type="text" maxlength="20" placeholder="일일 숙제 추가" aria-label="일일 숙제 추가" />
+              <button type="submit">+</button>
+            </form>
+          </div>
+
+          <div class="task-editor">
+            <h3>주간</h3>
+            <ul id="weeklyTaskList" class="task-list"></ul>
+            <form class="mini-form" data-kind="weekly">
+              <input type="text" maxlength="20" placeholder="주간 숙제 추가" aria-label="주간 숙제 추가" />
+              <button type="submit">+</button>
+            </form>
+          </div>
+        </aside>
+
+        <section class="characters" aria-label="캐릭터별 숙제 현황">
+          <div class="characters__header">
+            <div>
+              <h2>캐릭터 현황</h2>
+              <p id="statusLine">오늘도 차분히 하나씩.</p>
+            </div>
+            <div class="filter-tabs" role="tablist" aria-label="보기 필터">
+              <button class="active" type="button" data-filter="all">전체</button>
+              <button type="button" data-filter="daily">일일</button>
+              <button type="button" data-filter="weekly">주간</button>
+            </div>
+          </div>
+          <div id="characterGrid" class="character-grid"></div>
+        </section>
+      </section>
+    </main>
+
+    <template id="characterTemplate">
+      <article class="character-card">
+        <div class="character-card__top">
+          <div>
+            <h3></h3>
+            <p></p>
+          </div>
+          <button class="icon-button delete-character" type="button" title="캐릭터 삭제">×</button>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><span></span></div>
+          <strong></strong>
+        </div>
+        <div class="task-groups"></div>
+      </article>
+    </template>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
